@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>To You, 2000 Years From Now</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600;700&family=Courier+Prime:wght@700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            mono: ['"Courier Prime"', 'monospace'],
+          },
+          colors: {
+            obsidian: '#0F0F0E',
+            surface: '#171715',
+            surface2: '#20201D',
+            ivory: '#F2EFE9',
+            muted: '#9A958C',
+            amberfilm: '#FF7E36',
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="min-h-screen antialiased selection:bg-ivory/20 selection:text-ivory">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-5 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 w-[calc(100%-2rem)] max-w-sm pointer-events-none"></div>
+
+  <!-- SCREEN 1: Minimal Dark Name Entry (No QR) -->
+  <div id="entry-screen" class="relative min-h-screen flex items-center justify-center p-5 overflow-hidden">
+    <img src="assets/watermarked_img_14318825703389370194.jpg" alt="" class="absolute inset-0 w-full h-full object-cover scale-105 opacity-35 blur-[2px]" />
+    <div class="absolute inset-0 bg-gradient-to-b from-obsidian/65 via-obsidian/75 to-obsidian"></div>
+
+    <div class="relative z-10 w-full max-w-md bg-surface/85 backdrop-blur-xl border border-white/10 rounded-[32px] p-7 sm:p-9 shadow-2xl fade-in">
+      <div class="text-center mb-8">
+        <p class="text-[11px] font-medium uppercase tracking-[0.26em] text-muted mb-3">Album Foto Bersama</p>
+        <h1 class="font-serif text-3xl sm:text-4xl font-medium tracking-tight text-ivory leading-[1.12]">
+          To You, 2000 Years From Now
+        </h1>
+        <p class="text-xs text-muted mt-3 leading-relaxed">
+          Masukkan nama Anda sebagai tanda pengenal untuk masuk dan mengabadikan hingga 10 momen bersama.
+        </p>
+      </div>
+
+      <form id="entry-form" class="space-y-4">
+        <div>
+          <label for="user-name-input" class="block text-[11px] font-medium uppercase tracking-[0.18em] text-muted mb-2">
+            Nama Anda
+          </label>
+          <input
+            id="user-name-input"
+            type="text"
+            maxlength="28"
+            placeholder="Contoh: Raka"
+            class="w-full px-4 py-3.5 rounded-2xl bg-obsidian/70 border border-white/15 text-sm text-ivory placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-ivory/30 focus:border-ivory/40 transition"
+            required
+          />
+        </div>
+
+        <button
+          id="btn-enter-album"
+          type="submit"
+          class="w-full inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-full text-sm font-semibold bg-ivory text-obsidian hover:bg-white transition shadow-lg cursor-pointer"
+        >
+          <span>Masuk ke Album</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+        <p class="text-[11px] text-center text-muted/85 pt-1">
+          Satu perangkat hanya dapat mendaftarkan satu nama pengguna. Kunjungan berikutnya akan langsung masuk ke album.
+        </p>
+      </form>
+    </div>
+  </div>
+
+  <!-- SCREEN 2: Main Page -->
+  <div id="main-screen" class="hidden min-h-screen flex flex-col pb-28">
+    <!-- Hero Cover Section -->
+    <header class="relative w-full h-[360px] sm:h-[420px] overflow-hidden shrink-0">
+      <img
+        src="assets/watermarked_img_14318825703389370194.jpg"
+        alt="To You, 2000 Years From Now"
+        class="w-full h-full object-cover object-center scale-[1.01]"
+      />
+      <div class="absolute inset-0 hero-fade"></div>
+
+      <!-- Floating Top Controls -->
+      <div class="absolute top-0 inset-x-0 px-4 sm:px-6 pt-4 flex items-center justify-between gap-2 z-10">
+        <!-- Locked Single-Device User Pill -->
+        <button id="btn-device-identity" type="button" class="inline-flex items-center gap-2 pl-1.5 pr-3 py-1.5 rounded-full bg-black/45 backdrop-blur-md border border-white/15 text-xs text-ivory hover:bg-black/65 transition cursor-pointer" title="Pengguna terdaftar di perangkat ini">
+          <span id="header-user-avatar" class="w-6 h-6 rounded-full bg-ivory/20 text-ivory text-[10px] font-semibold flex items-center justify-center shrink-0">A</span>
+          <span id="header-user-name" class="font-medium max-w-[110px] truncate">Pengguna</span>
+          <i data-lucide="lock" class="w-3 h-3 text-emerald-400/90 ml-0.5" title="1 perangkat, 1 pengguna"></i>
+        </button>
+
+        <!-- Online Users Pill -->
+        <button id="btn-show-users" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/45 backdrop-blur-md border border-white/15 text-xs font-medium text-ivory hover:bg-black/65 transition cursor-pointer" title="Lihat pengguna aktif">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="online-count-label">1</span>
+          <span class="text-ivory/80">Online</span>
+        </button>
+      </div>
+
+      <!-- Centered Editorial Title & Stats -->
+      <div class="absolute inset-x-0 bottom-10 px-5 text-center z-10">
+        <h1 class="font-serif text-[32px] sm:text-5xl font-medium tracking-tight text-ivory drop-shadow-md leading-[1.08] mb-5">
+          To You, 2000 Years From Now
+        </h1>
+
+        <div class="grid grid-cols-3 max-w-md mx-auto gap-2 text-center">
+          <div>
+            <p id="stat-total-photos" class="font-serif text-2xl sm:text-3xl font-medium text-ivory leading-none">0</p>
+            <p class="text-[11px] sm:text-xs text-ivory/75 mt-1.5 tracking-wide">Momen</p>
+          </div>
+          <div>
+            <p class="font-serif text-2xl sm:text-3xl font-medium text-ivory leading-none">
+              <span id="stat-remaining">10</span><span class="text-base sm:text-lg text-ivory/60">/10</span>
+            </p>
+            <p class="text-[11px] sm:text-xs text-ivory/75 mt-1.5 tracking-wide">Tersisa</p>
+          </div>
+          <button id="btn-stat-users" type="button" class="cursor-pointer group">
+            <p class="font-serif text-2xl sm:text-3xl font-medium text-ivory leading-none group-hover:text-white transition">
+              <span id="stat-online-count">4</span>
+            </p>
+            <p class="text-[11px] sm:text-xs text-ivory/75 mt-1.5 tracking-wide">Orang</p>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Elevated Dark Gallery Sheet -->
+    <main class="relative z-20 -mt-6 flex-1 bg-surface rounded-t-[28px] border-t border-white/10 shadow-[0_-12px_40px_rgba(0,0,0,0.45)]">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-10 space-y-5">
+        <!-- Live Online Users Strip -->
+        <div class="flex items-center justify-between gap-3 bg-obsidian/55 border border-white/10 rounded-2xl px-3.5 py-2.5">
+          <div class="flex items-center gap-2.5 min-w-0 flex-1">
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400 shrink-0">
+              <span class="relative flex h-2 w-2">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+              </span>
+              LIVE
+            </span>
+            <span id="conn-mode-badge" class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-medium bg-white/10 text-muted border border-white/10">Mode Lokal</span>
+            <div id="live-online-strip" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+          </div>
+          <button id="btn-view-live-modal" type="button" class="shrink-0 text-[11px] font-medium text-muted hover:text-ivory transition cursor-pointer">
+            Detail
+          </button>
+        </div>
+
+        <!-- Subtle Filter Pills & Download All -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div id="filter-pills" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+          <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+            <div id="film-frames-wrap" class="flex items-center gap-2">
+              <span class="text-[11px] text-muted">Sisa rol:</span>
+              <div id="film-frames" class="flex items-center gap-1" aria-label="Indikator 10 foto"></div>
+            </div>
+            <button id="btn-download-all" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-medium bg-surface2 border border-white/15 text-ivory hover:bg-ivory hover:text-obsidian transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+              <i data-lucide="folder-down" class="w-3.5 h-3.5"></i>
+              <span id="btn-download-all-label">Unduh Semua</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Photo Grid (2 cols on mobile like reference, 3 on desktop) -->
+        <div id="photo-grid" class="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4"></div>
+
+        <!-- Empty State -->
+        <div id="gallery-empty" class="hidden bg-obsidian/50 border border-dashed border-white/10 rounded-2xl p-10 text-center">
+          <div class="w-11 h-11 rounded-2xl bg-surface2 text-muted mx-auto flex items-center justify-center mb-3">
+            <i data-lucide="image" class="w-5 h-5"></i>
+          </div>
+          <p class="text-sm font-medium text-ivory">Belum ada momen</p>
+          <p class="text-xs text-muted mt-1">Tekan tombol Kamera di bawah untuk mulai memotret.</p>
+        </div>
+      </div>
+    </main>
+
+    <!-- Fixed Bottom Action Bar (Matching reference layout) -->
+    <div class="fixed bottom-0 inset-x-0 z-30 px-4 pb-5 pt-4 bg-gradient-to-t from-obsidian via-obsidian/95 to-transparent pointer-events-none">
+      <div class="max-w-lg mx-auto flex items-center gap-3 pointer-events-auto">
+        <label id="btn-upload-label" class="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-surface2 border border-white/10 text-sm font-medium text-ivory hover:bg-white/10 transition cursor-pointer shadow-lg">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Unggah</span>
+          <input id="quick-upload-input" type="file" accept="image/*" class="hidden" />
+        </label>
+
+        <button
+          id="btn-open-camera"
+          type="button"
+          class="flex-1 inline-flex items-center justify-center gap-2.5 py-3.5 px-6 rounded-2xl text-sm font-semibold bg-ivory text-obsidian hover:bg-white active:scale-[0.99] transition shadow-xl cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+        >
+          <i data-lucide="scan" class="w-4 h-4"></i>
+          <span id="btn-open-camera-label">Kamera</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Disposable Camera Viewfinder -->
+  <div id="camera-modal" class="hidden fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex items-center justify-center p-3 sm:p-5">
+    <div class="w-full max-w-md bg-surface border border-white/10 rounded-[28px] overflow-hidden shadow-2xl flex flex-col max-h-[95vh]">
+      <!-- Camera Header -->
+      <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="w-2 h-2 rounded-full bg-amberfilm animate-pulse"></span>
+          <span class="font-serif text-lg text-ivory tracking-tight">Disposable Cam</span>
+          <span id="modal-quota-pill" class="px-2 py-0.5 rounded-full text-[11px] font-mono bg-white/10 text-ivory/90">0/10</span>
+        </div>
+        <button id="btn-close-camera" type="button" class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-muted hover:text-ivory transition cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Live Viewfinder with Disposable Film Overlays -->
+      <div class="relative bg-black aspect-[4/3] w-full overflow-hidden flex items-center justify-center">
+        <video id="camera-video" autoplay playsinline muted class="w-full h-full object-cover transition-[filter] duration-200"></video>
+        <canvas id="capture-canvas" class="hidden"></canvas>
+
+        <!-- Disposable Film Overlays -->
+        <div id="overlay-grain" class="pointer-events-none absolute inset-0 film-grain"></div>
+        <div id="overlay-vignette" class="pointer-events-none absolute inset-0 film-vignette"></div>
+        <div id="overlay-lightleak" class="pointer-events-none absolute inset-0 film-lightleak hidden"></div>
+        <div id="overlay-halation" class="pointer-events-none absolute inset-0 film-halation hidden"></div>
+        <div id="overlay-scanlines" class="pointer-events-none absolute inset-0 film-scanlines hidden"></div>
+        <div id="overlay-dreamy" class="pointer-events-none absolute inset-0 film-dreamy hidden"></div>
+        <div id="overlay-datestamp" class="pointer-events-none absolute bottom-3 right-4 date-stamp-glow text-sm sm:text-base select-none">'26 12 23</div>
+
+        <!-- Subtle Frame Corner Guides -->
+        <div id="viewfinder-guides" class="pointer-events-none absolute inset-4 border border-white/15 rounded-xl"></div>
+
+        <!-- Shutter Flash -->
+        <div id="flash-el" class="hidden absolute inset-0 bg-ivory pointer-events-none"></div>
+
+        <!-- Active Filter Label Pill -->
+        <div class="pointer-events-none absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-sm border border-white/10 text-[10px] font-mono uppercase tracking-widest text-ivory/90">
+          <span id="active-filter-badge">Kodak 400</span>
+        </div>
+
+        <!-- Permission / Fallback State -->
+        <div id="camera-fallback" class="hidden absolute inset-0 bg-obsidian/95 text-ivory flex flex-col items-center justify-center text-center p-6 z-10">
+          <div class="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center mb-3">
+            <i data-lucide="camera-off" class="w-6 h-6 text-amberfilm"></i>
+          </div>
+          <p id="camera-error-title" class="text-sm font-semibold mb-1">Akses kamera belum tersedia</p>
+          <p id="camera-error-desc" class="text-xs text-muted max-w-xs mb-4 leading-relaxed">
+            Izinkan akses kamera pada browser Anda, atau gunakan opsi di bawah untuk menguji filter disposable camera.
+          </p>
+          <div class="flex flex-wrap items-center justify-center gap-2">
+            <button id="btn-retry-camera" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-ivory text-obsidian hover:bg-white transition cursor-pointer">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Coba Lagi
+            </button>
+            <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-white/15 text-ivory hover:bg-white/25 transition cursor-pointer">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i> Pilih Foto
+              <input id="file-fallback-input" type="file" accept="image/*" capture="environment" class="hidden" />
+            </label>
+            <button id="btn-demo-shot" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-amberfilm/20 text-amberfilm border border-amberfilm/40 hover:bg-amberfilm/30 transition cursor-pointer">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Jepret Demo
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Disposable Film Filter Selector -->
+      <div class="px-4 pt-3 pb-2 bg-obsidian border-t border-white/10 space-y-2.5">
+        <div id="filter-presets" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+
+        <!-- Subtle Film Toggles -->
+        <div class="flex items-center justify-center gap-2">
+          <button id="toggle-datestamp" type="button" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium border transition cursor-pointer">
+            <i data-lucide="calendar" class="w-3 h-3"></i>
+            <span>Stamp '26 12 23</span>
+          </button>
+          <button id="toggle-grain" type="button" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium border transition cursor-pointer">
+            <i data-lucide="sparkles" class="w-3 h-3"></i>
+            <span>Grain & Leak</span>
+          </button>
+          <button id="toggle-mirror" type="button" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium border transition cursor-pointer">
+            <i data-lucide="flip-horizontal" class="w-3 h-3"></i>
+            <span>Balik Mirror</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Shutter Controls -->
+      <div class="px-6 py-4 bg-surface border-t border-white/10 flex items-center justify-between gap-3">
+        <button id="btn-flip-camera" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium bg-surface2 border border-white/10 text-ivory hover:bg-white/10 transition cursor-pointer">
+          <i data-lucide="switch-camera" class="w-4 h-4"></i>
+          <span>Putar</span>
+        </button>
+
+        <button id="btn-shutter" type="button" class="w-16 h-16 rounded-full border-[3px] border-ivory p-1 bg-transparent hover:scale-105 active:scale-95 transition flex items-center justify-center shadow-lg cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed" title="Ambil Foto">
+          <span class="w-full h-full rounded-full bg-ivory flex items-center justify-center text-obsidian">
+            <i data-lucide="aperture" class="w-6 h-6"></i>
+          </span>
+        </button>
+
+        <div class="text-right min-w-[64px]">
+          <p class="text-[10px] uppercase tracking-wider text-muted">Sisa</p>
+          <p id="modal-remaining-label" class="text-sm font-semibold text-ivory">10 foto</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Online Users -->
+  <div id="users-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-surface border border-white/10 rounded-[28px] p-6 shadow-2xl fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="font-serif text-xl text-ivory">Online Sekarang (Live)</h3>
+          <p class="text-xs text-muted">Terpantau real-time • klik nama untuk filter foto</p>
+        </div>
+        <button id="btn-close-users" type="button" class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-muted hover:text-ivory transition cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="users-list" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: Download All Options (Asli vs Terkompres) -->
+  <div id="download-all-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-surface border border-white/10 rounded-[28px] p-6 shadow-2xl fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="font-serif text-xl text-ivory">Unduh Semua Foto</h3>
+          <p class="text-xs text-muted">Pilih kualitas arsip ZIP (<span id="dl-total-photos-label">0</span> foto)</p>
+        </div>
+        <button id="btn-close-download-modal" type="button" class="w-8 h-8 rounded-full hover:bg-white/10 flex items-center justify-center text-muted hover:text-ivory transition cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="space-y-2.5">
+        <button id="btn-dl-zip-compressed" type="button" class="w-full text-left p-4 rounded-2xl bg-obsidian/70 border border-white/10 hover:border-ivory/40 hover:bg-surface2 transition cursor-pointer group">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="text-sm font-semibold text-ivory flex items-center gap-2">
+              <i data-lucide="minimize-2" class="w-4 h-4 text-amberfilm"></i>
+              ZIP Terkompres
+            </span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-amberfilm/15 text-amberfilm border border-amberfilm/30">Lebih Ringan</span>
+          </div>
+          <p class="text-xs text-muted leading-relaxed">
+            Resolusi maksimal 1200px, kualitas JPEG 62% agar ukuran file jauh lebih kecil &amp; cepat dibagikan.
+          </p>
+        </button>
+
+        <button id="btn-dl-zip-original" type="button" class="w-full text-left p-4 rounded-2xl bg-obsidian/70 border border-white/10 hover:border-ivory/40 hover:bg-surface2 transition cursor-pointer group">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="text-sm font-semibold text-ivory flex items-center gap-2">
+              <i data-lucide="maximize-2" class="w-4 h-4 text-emerald-400"></i>
+              Ukuran Asli
+            </span>
+            <span id="dl-original-size-badge" class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/10 text-ivory/85">~0 KB</span>
+          </div>
+          <p class="text-xs text-muted leading-relaxed">
+            Menyimpan seluruh file JPEG persis seperti aslinya tanpa kompresi ulang (kualitas maksimal).
+          </p>
+        </button>
+      </div>
+
+      <p id="dl-progress-text" class="hidden text-[11px] text-center text-amberfilm mt-3 font-medium">Menyiapkan file ZIP...</p>
+    </div>
+  </div>
+
+  <!-- MODAL: Lightbox Preview -->
+  <div id="lightbox-modal" class="hidden fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex items-center justify-center p-3 sm:p-6">
+    <button id="btn-close-lightbox" type="button" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/10 text-ivory hover:bg-white/20 flex items-center justify-center transition cursor-pointer">
+      <i data-lucide="x" class="w-5 h-5"></i>
+    </button>
+
+    <button id="btn-prev-photo" type="button" class="hidden sm:flex absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/10 text-ivory hover:bg-white/20 items-center justify-center transition cursor-pointer">
+      <i data-lucide="chevron-left" class="w-5 h-5"></i>
+    </button>
+
+    <button id="btn-next-photo" type="button" class="hidden sm:flex absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/10 text-ivory hover:bg-white/20 items-center justify-center transition cursor-pointer">
+      <i data-lucide="chevron-right" class="w-5 h-5"></i>
+    </button>
+
+    <div class="w-full max-w-3xl bg-surface border border-white/10 rounded-[28px] overflow-hidden shadow-2xl fade-in">
+      <div class="bg-black flex items-center justify-center max-h-[70vh]">
+        <img id="lightbox-img" src="" alt="Pratinjau foto" class="w-full max-h-[70vh] object-contain" />
+      </div>
+      <div class="px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div id="lightbox-avatar" class="w-9 h-9 rounded-full bg-white/15 text-ivory text-xs font-semibold flex items-center justify-center">A</div>
+          <div>
+            <p id="lightbox-author" class="text-sm font-medium italic text-ivory">Nama</p>
+            <p id="lightbox-meta" class="text-xs text-muted">Foto #1/10 • 13:05</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-delete-photo" type="button" class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-red-500/15 text-red-300 border border-red-400/25 hover:bg-red-500/25 transition cursor-pointer">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus
+          </button>
+          <a id="btn-download-photo" download="to-you-2000-years.jpg" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold bg-ivory text-obsidian hover:bg-white transition cursor-pointer">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> Unduh
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
